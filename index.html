@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d14">
+<title>Fala – przetrwaj pokusę</title>
+<meta name="claude:search" content="Aplikacja na telefon do przetrwania nagłej pokusy i zerwania z nawykiem. Ankieta na start, licznik dni, poziomy i trofea, codzienne postanowienie i zadanie, tryb SOS z falą i odliczaniem, analiza wyzwalaczy, kalendarz i zestaw bezpieczeństwa. Ciemny wygląd z animowaną falą, w stylu aplikacji do rzucania nałogów.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kumpel, który trzyma stronę; krótko, bez wstydu i bez kazań
+   IDEA: pokusa to fala – rośnie, ma szczyt i zawsze opada
+   PICTURE: żywa fala w SOS i pierścień dni na starcie
+   COLOUR and TYPE: noc #070d14, morska zieleń #2ad1b8, koral #ff5a3c; Sora + Manrope
+   LAYOUT: jedna kolumna aplikacji, dolne menu, duże cele pod kciuk */
+:root{--bg:#070d14;--bg2:#0c1621;--card:#111e2b;--card2:#162636;--ink:#eef6f8;--mut:#8aa1ae;--sea:#2ad1b8;--sea2:#14907f;--cor:#ff5a3c;--gold:#ffc857;--line:#1e3244;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;overflow-x:clip}
+h1,h2,h3,.f{font-family:Sora,Manrope,system-ui,Roboto,"Noto Sans",sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+button{font:inherit;border:0;border-radius:16px;min-height:48px;padding:12px 18px;cursor:pointer;font-weight:800;color:inherit;transition:transform .15s,background .2s,opacity .2s}
+button:active{transform:scale(.96)}button:focus-visible{outline:3px solid var(--sea);outline-offset:2px}button:disabled{opacity:.45;cursor:default;transform:none}
+.app{max-width:480px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));min-height:100vh}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-top:12px}
+.mut{color:var(--mut);font-size:14px}.hide{display:none!important}
+.view{animation:in .45s cubic-bezier(.2,.8,.2,1)}@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<style>
+.ob{min-height:calc(100vh - 140px);display:flex;flex-direction:column}
+.ob h1{font-size:30px;margin:22px 0 8px}
+.bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sea2),var(--sea));border-radius:6px;transition:width .5s}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.chip{background:var(--card);border:1.5px solid var(--line);border-radius:999px;min-height:46px;padding:10px 16px;font-weight:700}
+.chip.on{background:rgba(42,209,184,.14);border-color:var(--sea);color:#bff5ec}
+.cta{width:100%;background:var(--sea);color:#04201c;font-size:18px;min-height:58px;margin-top:auto}
+.ob .cta{margin-top:28px}
+.grow{flex:1}
+.scan{width:170px;height:170px;margin:30px auto 10px;position:relative}
+.scan svg{width:100%;height:100%}
+.plan li{margin:8px 0;opacity:0;animation:in .5s forwards}
+</style>
+
+<!-- ONBOARDING -->
+<section id="v-ob" class="view hide"><div class="ob">
+  <div class="bar"><i id="obBar" style="width:0"></i></div>
+  <div id="obBody" class="grow" style="display:flex;flex-direction:column"></div>
+</div></section>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.logo{font-family:Sora,Manrope,Roboto,sans-serif;font-weight:800;font-size:22px;display:flex;align-items:center;gap:8px}
+.logo svg{width:28px;height:28px}
+.lvl{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px 6px 8px;font-weight:800;font-size:14px}
+.lvl b{background:var(--gold);color:#2a1c00;border-radius:999px;padding:1px 8px;font-size:12px}
+.hero{position:relative;margin-top:14px;border-radius:28px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#123049,#0a1622 70%);border:1px solid var(--line);padding:22px 18px 18px;text-align:center}
+.ringw{position:relative;width:min(62vw,230px);aspect-ratio:1;margin:0 auto}
+.ringw svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ringw .in{position:absolute;inset:0;display:grid;place-content:center}
+.days{font-family:Sora,Manrope,Roboto,sans-serif;font-weight:800;font-size:clamp(58px,19vw,84px);line-height:1}
+.clock{font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px;font-weight:700}
+#hw{position:absolute;left:0;right:0;bottom:0;height:70px;width:100%;opacity:.55;pointer-events:none}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px;position:relative}
+.wd{display:grid;justify-items:center;gap:4px;font-size:11px;color:var(--mut);font-weight:700}
+.wd i{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;color:#04201c}
+.wd.ok i{background:var(--sea);border-color:var(--sea)}.wd.bad i{background:var(--cor);border-color:var(--cor);color:#fff}.wd.now i{border-color:var(--sea);box-shadow:0 0 0 4px rgba(42,209,184,.18)}
+.sos{position:relative;display:block;width:100%;margin-top:14px;background:linear-gradient(180deg,#ff6a4e,#e8401f);color:#fff;font-size:20px;min-height:76px;border-radius:24px;box-shadow:0 14px 34px -12px rgba(255,90,60,.8)}
+.sos::after{content:"";position:absolute;inset:0;border-radius:24px;border:2px solid #ff5a3c;animation:pulse 2.2s infinite}
+@keyframes pulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.08,1.3)}}
+.sos small{display:block;font-weight:600;font-size:13px;opacity:.85}
+.xp{display:flex;align-items:center;gap:12px}
+.xp .bar{flex:1;height:10px}
+.xp .bar i{background:linear-gradient(90deg,#f7a531,var(--gold))}
+.hold{position:relative;overflow:hidden;width:100%;background:var(--card2);border:1.5px solid var(--line);margin-top:10px;user-select:none;-webkit-user-select:none;touch-action:none}
+.hold::before{content:"";position:absolute;inset:0;width:0;background:linear-gradient(90deg,var(--sea2),var(--sea));transition:width 0s}
+.hold.go::before{width:100%;transition:width 1.3s linear}
+.hold span{position:relative}
+.hold.done{background:rgba(42,209,184,.15);border-color:var(--sea);color:#bff5ec}
+.task{display:flex;gap:12px;align-items:center;margin-top:10px}
+.tick{flex:none;width:34px;height:34px;min-height:0;padding:0;border-radius:11px;border:2px solid var(--line);background:none;display:grid;place-items:center}
+.tick.on{background:var(--sea);border-color:var(--sea);color:#04201c}
+.moods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.mood{background:var(--card2);border:1.5px solid var(--line);padding:8px 2px;min-height:62px;border-radius:14px;display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:700}
+.mood i{width:22px;height:22px;border-radius:50%}
+.mood.on{border-color:var(--sea);background:rgba(42,209,184,.12)}
+.sec{font-family:Sora,Manrope,Roboto,sans-serif;font-size:17px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.ghost{background:transparent;border:1.5px solid var(--line);color:var(--mut)}
+</style>
+
+<!-- START -->
+<section id="v-home" class="view hide">
+  <div class="top">
+    <div class="logo"><svg viewBox="0 0 32 32"><path d="M2 20c4-8 8-8 12 0s8 8 12 0" fill="none" stroke="#2ad1b8" stroke-width="3.5" stroke-linecap="round"/><path d="M6 26c3-4 6-4 9 0s6 4 9 0" fill="none" stroke="#ff5a3c" stroke-width="3" stroke-linecap="round"/></svg>Fala</div>
+    <div class="lvl" id="lvlPill"><b id="lvlN">1</b><span id="lvlName">Nowicjusz</span></div>
+  </div>
+  <div class="hero">
+    <canvas id="hw"></canvas>
+    <div class="ringw">
+      <svg viewBox="0 0 120 120"><defs><linearGradient id="gr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ad1b8"/><stop offset="1" stop-color="#7ef0dc"/></linearGradient></defs>
+        <circle cx="60" cy="60" r="52" fill="none" stroke="#1a2c3d" stroke-width="10"/>
+        <circle id="ring" cx="60" cy="60" r="52" fill="none" stroke="url(#gr)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition:stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1)"/></svg>
+      <div class="in"><div class="mut" style="font-weight:700">dni bez wpadki</div><div class="days" id="days">0</div><div class="clock" id="clock">00 h 00 min</div></div>
+    </div>
+    <div class="mut" id="goalTxt" style="position:relative;margin-top:6px"></div>
+    <div class="week" id="week"></div>
+  </div>
+  <button class="sos" id="sosBtn">SOS – mam pokusę<small>Przeprowadzę Cię przez to</small></button>
+
+  <div class="card">
+    <div class="xp"><div class="f" style="font-size:15px;white-space:nowrap" id="xpTxt">0 XP</div><div class="bar"><i id="xpBar" style="width:0"></i></div><div class="mut" id="xpNext"></div></div>
+  </div>
+
+  <div class="card">
+    <div class="sec">Dzisiejsze postanowienie</div>
+    <p class="mut" style="margin:4px 0 0">Przytrzymaj przycisk, żeby się zobowiązać.</p>
+    <button class="hold" id="hold"><span id="holdTxt">Przytrzymaj: dziś się trzymam</span></button>
+  </div>
+
+  <div class="card">
+    <div class="sec">Zadanie na dziś <span class="mut">+10 XP</span></div>
+    <div class="task"><button class="tick" id="taskTick" aria-label="zrobione"></button><div id="taskTxt" style="font-weight:700"></div></div>
+  </div>
+
+  <div class="card">
+    <div class="sec">Jak się dziś czujesz?</div>
+    <div class="moods" id="moods"></div>
+  </div>
+</section>
+
+<style>
+.sosv{position:fixed;inset:0;z-index:20;background:#050a10;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+.sosin{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.x{background:none;color:var(--mut);min-height:40px;padding:0 6px;font-weight:700}
+.sosv h1{font-size:28px;margin:18px 0 6px}
+#wave{position:fixed;left:0;right:0;bottom:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.timer{font-family:Sora,Manrope,Roboto,sans-serif;font-weight:800;font-size:56px;text-align:center;font-variant-numeric:tabular-nums;margin-top:8px;text-shadow:0 4px 24px rgba(0,0,0,.5)}
+.phase{text-align:center;font-weight:800;color:#bff5ec;min-height:24px}
+.acts .task{background:rgba(17,30,43,.88);border:1px solid var(--line);border-radius:18px;padding:12px;backdrop-filter:blur(6px)}
+.reason{background:rgba(255,200,87,.1);border:1px solid rgba(255,200,87,.35);border-radius:18px;padding:12px 14px;margin-top:12px;color:#ffe2a6;font-weight:700}
+.tip{background:rgba(17,30,43,.88);border-radius:18px;padding:12px 14px;margin-top:12px;border-left:4px solid var(--sea)}
+.done2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;margin-top:16px}
+.prim{background:var(--sea);color:#04201c}
+#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+.big{font-size:64px;font-family:Sora,Manrope,Roboto,sans-serif;font-weight:800;color:var(--gold);text-align:center}
+</style>
+
+<!-- SOS -->
+<section id="v-sos" class="sosv hide"><canvas id="wave"></canvas><div class="sosin" id="sosBody"></div></section>
+
+<style>
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px}
+.st b{display:block;font-family:Sora,Manrope,Roboto,sans-serif;font-size:28px;line-height:1.1}
+.st span{font-size:13px;color:var(--mut);font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px;text-align:center;font-size:13px}
+.cal .h{color:var(--mut);font-weight:700;font-size:11px}
+.cd{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;background:var(--card2);color:var(--mut);font-weight:700;position:relative}
+.cd.ok{background:rgba(42,209,184,.22);color:#bff5ec}.cd.bad{background:rgba(255,90,60,.3);color:#ffd2c8}.cd.today{outline:2px solid var(--sea)}
+.cd.u::after{content:"";position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--gold)}
+.hbar{display:flex;align-items:center;gap:10px;margin-top:9px;font-size:14px;font-weight:700}
+.hbar span:first-child{width:110px;flex:none}
+.hbar .bar{flex:1;height:10px}.hbar .bar i{transition:width 1s}
+.hbar em{font-style:normal;color:var(--mut);width:24px;text-align:right}
+.hrs{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;align-items:end;height:90px;margin-top:12px}
+.hrs div{background:var(--sea2);border-radius:3px 3px 0 0;min-height:3px;transform-origin:bottom;animation:gr .8s cubic-bezier(.2,.8,.2,1) both}
+.hrs div.hot{background:var(--cor)}@keyframes gr{from{transform:scaleY(0)}}
+.hl{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:4px}
+.insight{background:rgba(42,209,184,.1);border:1px solid rgba(42,209,184,.35);border-radius:16px;padding:12px;margin-top:12px;font-weight:600}
+.tro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.tr{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:12px 6px;text-align:center;font-size:12px;font-weight:700;color:var(--mut)}
+.tr svg{width:40px;height:40px;display:block;margin:0 auto 6px}
+.tr.on{color:var(--ink);border-color:rgba(255,200,87,.5);background:linear-gradient(180deg,rgba(255,200,87,.14),transparent)}
+#mood svg{width:100%;height:120px;display:block;margin-top:8px}
+</style>
+
+<!-- POSTĘP -->
+<section id="v-prog" class="view hide">
+  <h1 style="font-size:28px">Twój postęp</h1>
+  <div class="grid2" id="stats"></div>
+  <div class="card"><div class="sec"><span id="calT">Kalendarz</span><span><button class="x" id="calP" aria-label="poprzedni miesiąc">‹</button><button class="x" id="calN" aria-label="następny miesiąc">›</button></span></div>
+    <div class="cal" id="cal"></div>
+    <div class="mut" style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap"><span><b style="color:var(--sea)">■</b> czysto</span><span><b style="color:var(--cor)">■</b> wpadka</span><span><b style="color:var(--gold)">●</b> odparta pokusa</span></div></div>
+  <div class="card"><div class="sec">Analiza wyzwalaczy</div><div id="anal"></div></div>
+  <div class="card" id="mood"><div class="sec">Nastrój – 14 dni</div><div id="moodC"></div></div>
+  <div class="card"><div class="sec">Trofea <span class="mut" id="troN"></span></div><div class="tro" id="tro"></div></div>
+</section>
+
+<style>
+.kit h3{font-size:16px;margin:0 0 6px}
+.kit ol{margin:6px 0 0;padding-left:20px}.kit li{margin:5px 0}
+.inp{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);margin-top:8px}
+textarea.inp{min-height:110px;resize:vertical}
+.rl li{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+.row{display:flex;gap:8px}.row .inp{flex:1}
+.seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;margin-top:8px}
+.seg button{flex:1;background:none;color:var(--mut);min-height:42px}
+.seg button.on{background:var(--card2);color:var(--ink)}
+.call{display:inline-block;margin-top:8px;background:var(--sea);color:#04201c;padding:12px 16px;border-radius:14px;font-weight:800;text-decoration:none}
+</style>
+
+<!-- ZESTAW -->
+<section id="v-kit" class="view hide kit">
+  <h1 style="font-size:28px">Zestaw ratunkowy</h1>
+  <div class="card"><h3>Moje powody</h3><p class="mut" style="margin:0">Pokażą się w SOS. Pisz krótko i szczerze.</p>
+    <ul class="rl" id="reasons" style="padding:0;list-style:none"></ul>
+    <form class="row" id="rForm"><input class="inp" id="rIn" maxlength="90" placeholder="np. chcę mieć więcej energii"><button class="prim" style="margin-top:8px">Dodaj</button></form></div>
+  <div class="card"><h3>List do siebie na trudną chwilę</h3><textarea class="inp" id="letter" placeholder="Co chcesz sobie powiedzieć, gdy przyjdzie pokusa?"></textarea></div>
+  <div class="card"><h3>Zaufana osoba</h3><p class="mut" style="margin:0">Ktoś, do kogo napiszesz lub zadzwonisz w SOS.</p>
+    <input class="inp" id="cName" placeholder="Imię"><input class="inp" id="cTel" inputmode="tel" placeholder="Numer telefonu"></div>
+  <div class="card"><h3>Zablokuj treści dla dorosłych (Android)</h3>
+    <ol><li>Otwórz <b>Ustawienia</b> → <b>Sieć i internet</b> (lub <b>Połączenia</b> → <b>Więcej ustawień</b>).</li>
+      <li>Wejdź w <b>Prywatny DNS</b> i wybierz <b>Nazwa hosta dostawcy</b>.</li>
+      <li>Wpisz: <b>family.cloudflare-dns.com</b> i zapisz.</li>
+      <li>Najlepiej poproś zaufaną osobę, żeby to ustawiła – wtedy trudniej to wyłączyć w chwili słabości.</li></ol>
+    <p class="mut">To blokuje strony dla dorosłych w przeglądarkach na całym telefonie.</p></div>
+  <div class="card"><h3>Długość SOS</h3><div class="seg" id="seg"><button data-m="5">5 minut</button><button data-m="10">10 minut</button></div></div>
+  <div class="card"><h3>Gdy jest naprawdę źle</h3><p class="mut" style="margin:0">Jeśli czujesz, że nie dajesz rady ze sobą, porozmawiaj z kimś. Telefon zaufania dla dorosłych w kryzysie emocjonalnym: <b>116 123</b>, dla dzieci i młodzieży: <b>116 111</b>.</p></div>
+  <button class="ghost" style="width:100%;margin-top:12px" id="slipBtn">Była wpadka – zacznij od nowa</button>
+  <button class="x" style="width:100%;margin-top:8px" id="wipe">Usuń wszystkie dane</button>
+</section>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(10,18,27,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:160px;background:none;color:var(--mut);display:grid;justify-items:center;gap:2px;font-size:12px;min-height:56px;padding:6px}
+nav svg{width:24px;height:24px}nav button.on{color:var(--sea)}
+.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:50;background:#1b2f42;border:1px solid rgba(255,200,87,.5);border-radius:18px;padding:12px 18px;font-weight:800;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:transform .5s cubic-bezier(.2,1.4,.4,1);max-width:90vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;z-index:30;background:rgba(3,7,11,.75);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg2);border:1px solid var(--line);border-radius:26px 26px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:480px;max-height:90vh;overflow:auto;animation:up .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(100%)}}
+</style>
+<nav id="nav" class="hide">
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Start</button>
+  <button data-v="prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Postęp</button>
+  <button data-v="kit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Zestaw</button>
+</nav>
+<div class="toast" id="toast"></div>
+<div id="modal"></div>
+<canvas id="conf"></canvas>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'fala.v2', DAY = 864e5, MIN = 6e4;
+const pad = n => String(n).padStart(2, '0');
+const dk = d => { d = new Date(d); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const buzz = ms => { try { const one = Array.isArray(ms) ? ms.reduce((a, b) => a + b, 0) : ms; if (window.Android && Android.vibrate) Android.vibrate(one); else if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+
+const DEF = {onb: false, start: Date.now(), best: 0, goal: 30, times: [], trig: [], likes: [], minutes: 30, sosMin: 5, xp: 0,
+  reasons: [], urges: [], slips: [], moods: {}, pledges: {}, tasks: {}, letter: '', cName: '', cTel: '', tro: {}};
+let S = Object.assign({}, DEF);
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) S = Object.assign(S, d); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+const OPT = {
+  times: ['Rano', 'Po szkole / pracy', 'Wieczorem', 'W nocy, w łóżku', 'W weekendy'],
+  trig: ['Nuda', 'Stres', 'Samotność', 'Zmęczenie', 'Telefon w łóżku', 'Social media', 'Smutek', 'Złość'],
+  likes: ['Siłownia / sport', 'Bieganie', 'Gry', 'Muzyka', 'Rysowanie', 'Znajomi', 'Gotowanie', 'Czytanie', 'Rower', 'Filmy / seriale'],
+  place: ['W łóżku', 'W łazience', 'Przy komputerze', 'Na telefonie', 'Na dworze', 'Gdzie indziej'],
+  feel: ['Nuda', 'Stres', 'Samotność', 'Zmęczenie', 'Smutek', 'Złość', 'Podniecenie', 'Nie wiem']
+};
+const RANKS = [[0, 'Nowicjusz'], [100, 'Wytrwały'], [300, 'Twardziel'], [700, 'Wojownik'], [1500, 'Mistrz'], [3000, 'Legenda']];
+const DTASK = ['Zrób 30 pompek albo przysiadów', 'Idź na 20 minut spaceru', 'Na noc zostaw telefon poza sypialnią', 'Posprzątaj swój pokój', 'Napisz do znajomego, z którym dawno nie gadałeś',
+  'Wyłącz na dziś powiadomienia z social mediów', 'Idź spać przed 23:00', 'Weź zimny prysznic', 'Zapisz 3 rzeczy, które dziś wyszły', 'Zrób coś z listy rzeczy, które lubisz',
+  'Godzina bez telefonu', 'Wypij 2 litry wody', 'Zrób trening 15 minut', 'Pomóż komuś w domu', 'Dopisz nowy powód w Zestawie', 'Przeczytaj 10 stron książki', 'Wyjdź na dwór na co najmniej 30 minut'];
+const MOODS = [['Źle', '#ff5a3c'], ['Słabo', '#ff9b54'], ['OK', '#ffc857'], ['Dobrze', '#7ddc9a'], ['Super', '#2ad1b8']];
+const TIPS = {Nuda: 'Nuda to wyzwalacz nr 1. Daj rękom robotę – zaraz.', Stres: 'Stres najszybciej schodzi przez ruch. Pompki, przysiady, spacer.', 'Samotność': 'Napisz do kogoś. Nawet „siema, co tam”.', 'Zmęczenie': 'Jesteś zmęczony – idź spać, telefon zostaw poza łóżkiem.', Smutek: 'Smutek minie. Włącz muzykę, wyjdź do ludzi.', 'Złość': 'Wyładuj złość ruchem – nie tym.', 'Podniecenie': 'To fala. Za kilka minut opadnie, jeśli jej nie podkręcisz.', 'Nie wiem': 'Nie musisz wiedzieć. Po prostu zmień miejsce i zajmij ręce.'};
+const PLACE_T = {'W łóżku': ['Wstań z łóżka i zapal światło', 'Przejdź do innego pokoju'], 'W łazience': ['Wyjdź z łazienki – teraz', 'Umyj twarz zimną wodą i wyjdź'], 'Przy komputerze': ['Zamknij przeglądarkę i laptopa', 'Wstań od biurka'], 'Na telefonie': ['Zablokuj telefon i odłóż ekranem w dół', 'Zostaw telefon w innym pokoju'], 'Na dworze': ['Idź dalej szybkim krokiem', 'Idź tam, gdzie są ludzie'], 'Gdzie indziej': ['Zmień miejsce – idź tam, gdzie są ludzie', 'Zapal światło, otwórz okno']};
+const LIKE_T = {'Siłownia / sport': 'Zrób krótki trening – 3 serie', 'Bieganie': 'Ubierz buty i wyjdź pobiegać', 'Gry': 'Zagraj rundę w grę na konsoli/PC', 'Muzyka': 'Włącz ulubioną muzykę na głos', 'Rysowanie': 'Rysuj przez 5 minut cokolwiek', 'Znajomi': 'Napisz albo zadzwoń do kumpla', 'Gotowanie': 'Zrób sobie coś do jedzenia', 'Czytanie': 'Przeczytaj 5 stron książki', 'Rower': 'Wyjdź na rower', 'Filmy / seriale': 'Włącz odcinek serialu w salonie, nie w łóżku'};
+const PHYS = ['Zrób 20 pompek', 'Zrób 30 przysiadów', 'Wypij duży kubek zimnej wody', 'Minuta deski (plank)'];
+
+const curDays = () => Math.floor((Date.now() - S.start) / DAY);
+const bestDays = () => Math.max(S.best, curDays());
+const totalXP = () => S.xp + curDays() * 10;
+const rank = xp => { let i = 0; RANKS.forEach((r, j) => { if (xp >= r[0]) i = j; }); return i; };
+
+let toastT;
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600); }
+function addXP(n, why) { S.xp += n; save(); toast(`+${n} XP · ${why}`); }
+
+/* ---------- widoki ---------- */
+let curView = 'home';
+function view(v) {
+  curView = v;
+  ['ob', 'home', 'prog', 'kit', 'sos'].forEach(x => { const el = $('v-' + x); el.classList.toggle('hide', x !== v); if (x === v) { el.classList.remove('view'); void el.offsetWidth; if (x !== 'sos') el.classList.add('view'); } });
+  $('nav').classList.toggle('hide', v === 'ob' || v === 'sos');
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  window.scrollTo(0, 0);
+  if (v === 'home') renderHome(); if (v === 'prog') renderProg(); if (v === 'kit') renderKit();
+}
+$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { buzz(8); view(b.dataset.v); } });
+window.appBack = () => { if ($('modal').innerHTML) { closeModal(); return true; } if (curView === 'sos') { endSOS(); return true; } if (curView === 'prog' || curView === 'kit') { view('home'); return true; } if (curView === 'ob' && obStep > 0) { obStep--; renderOb(); return true; } return false; };
+
+/* ---------- ankieta ---------- */
+let obStep = 0;
+const ob = {times: [], trig: [], likes: [], goal: 30, minutes: 30};
+const chips = (key, list, multi = true) => `<div class="chips" data-k="${key}">${list.map(o => `<button class="chip ${(multi ? ob[key].includes(o) : ob[key] === o) ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+const OBS = [
+  () => `<div style="margin-top:auto"></div><svg viewBox="0 0 200 120" style="width:220px;margin:0 auto;display:block"><path d="M10 80c30-50 60-50 90 0s60 50 90 0" fill="none" stroke="#2ad1b8" stroke-width="10" stroke-linecap="round" stroke-dasharray="400" stroke-dashoffset="400"><animate attributeName="stroke-dashoffset" to="0" dur="1.6s" fill="freeze"/></path><path d="M30 104c20-22 40-22 60 0s40 22 60 0" fill="none" stroke="#ff5a3c" stroke-width="7" stroke-linecap="round" opacity=".8"/></svg>
+    <h1 style="text-align:center">Każda pokusa to fala.<br>Rośnie, a potem opada.</h1>
+    <p class="mut" style="text-align:center;font-size:16px">Fala pomoże Ci ją przeczekać, pokaże, co Cię nakręca, i będzie liczyć Twoje zwycięstwa. Najpierw 4 krótkie pytania.</p>
+    <button class="cta" data-next>Zaczynamy</button>`,
+  () => `<h1>Kiedy najczęściej jest najtrudniej?</h1><p class="mut">Możesz zaznaczyć kilka.</p>${chips('times', OPT.times)}<button class="cta" data-next>Dalej</button>`,
+  () => `<h1>Co Cię najczęściej nakręca?</h1><p class="mut">Szczerze – nikt tego nie widzi.</p>${chips('trig', OPT.trig)}<button class="cta" data-next>Dalej</button>`,
+  () => `<h1>Co lubisz robić?</h1><p class="mut">Z tego ułożę Twoje zadania w SOS.</p>${chips('likes', OPT.likes)}<button class="cta" data-next>Dalej</button>`,
+  () => `<h1>Ile czasu dziennie Ci to zabiera?</h1><p class="mut">Mniej więcej. Policzę, ile czasu odzyskasz.</p>${chips('minutes', ['15', '30', '60', '90', '120'], false).replace(/data-o="(\d+)">(\d+)</g, 'data-o="$1">$2 min<')}
+    <h1 style="font-size:24px;margin-top:26px">Twój cel</h1>${chips('goal', ['7', '14', '30', '90'], false).replace(/data-o="(\d+)">(\d+)</g, 'data-o="$1">$2 dni<')}<button class="cta" data-next>Zrób mój plan</button>`,
+  () => `<div class="scan"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#1a2c3d" stroke-width="8"/><circle cx="50" cy="50" r="44" fill="none" stroke="#2ad1b8" stroke-width="8" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5" transform="rotate(-90 50 50)"><animate attributeName="stroke-dashoffset" to="0" dur="2.2s" fill="freeze"/></circle><text x="50" y="57" text-anchor="middle" fill="#eef6f8" font-family="Sora" font-weight="800" font-size="20" id="scanP">0%</text></svg></div>
+    <h1 style="text-align:center;font-size:24px" id="scanT">Układam Twój plan…</h1><div id="planBox"></div>`
+];
+function renderOb() {
+  $('obBar').style.width = (obStep / (OBS.length - 1) * 100) + '%';
+  $('obBody').innerHTML = OBS[obStep]();
+  if (obStep === OBS.length - 1) runScan();
+}
+$('obBody').addEventListener('click', e => {
+  const c = e.target.closest('.chip');
+  if (c) { buzz(8); const k = c.parentElement.dataset.k, o = c.dataset.o;
+    if (Array.isArray(ob[k])) { const i = ob[k].indexOf(o); i < 0 ? ob[k].push(o) : ob[k].splice(i, 1); c.classList.toggle('on'); }
+    else { ob[k] = +o; c.parentElement.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); } return; }
+  if (e.target.closest('[data-next]')) { buzz(10); obStep++; renderOb(); }
+  if (e.target.closest('[data-fin]')) { Object.assign(S, {times: ob.times, trig: ob.trig, likes: ob.likes, goal: ob.goal, minutes: ob.minutes, onb: true, start: Date.now()}); save(); view('home'); confetti(); }
+});
+function runScan() {
+  let p = 0; const iv = setInterval(() => { p += 5; const el = $('scanP'); if (el) el.textContent = Math.min(p, 100) + '%'; if (p >= 100) { clearInterval(iv); showPlan(); } }, 110);
+}
+function showPlan() {
+  $('scanT').textContent = 'Twój plan jest gotowy';
+  const L = [];
+  if (ob.times.length) L.push(`<b>Groźne pory:</b> ${esc(ob.times.join(', ').toLowerCase())}. Wtedy miej SOS pod ręką.`);
+  if (ob.times.includes('W nocy, w łóżku') || ob.trig.includes('Telefon w łóżku')) L.push('<b>Najważniejsza zasada:</b> telefon na noc poza łóżkiem.');
+  if (ob.trig.length) L.push(`<b>Twoje wyzwalacze:</b> ${esc(ob.trig.join(', ').toLowerCase())}. Będę je śledzić w analizie.`);
+  if (ob.likes.length) L.push(`<b>Zamiast tego:</b> ${esc(ob.likes.slice(0, 3).join(', ').toLowerCase())} – pojawią się jako zadania w SOS.`);
+  L.push(`<b>Cel:</b> ${ob.goal} dni. To ok. ${Math.round(ob.goal * ob.minutes / 60)} godz. odzyskanego czasu.`);
+  $('planBox').innerHTML = `<ul class="plan" style="padding-left:18px">${L.map((l, i) => `<li style="animation-delay:${i * .25}s">${l}</li>`).join('')}</ul><button class="cta" data-fin>Startuję – dzień 1</button>`;
+}
+
+/* ---------- start ---------- */
+function renderHome() {
+  const d = curDays(), xp = totalXP(), r = rank(xp);
+  if (d > S.best) { S.best = d; save(); }
+  animNum($('days'), d);
+  const ms = Date.now() - S.start - d * DAY;
+  $('clock').textContent = `${pad(Math.floor(ms / 36e5))} h ${pad(Math.floor(ms % 36e5 / MIN))} min`;
+  const f = Math.min(1, (Date.now() - S.start) / (S.goal * DAY));
+  requestAnimationFrame(() => $('ring').style.strokeDashoffset = 326.7 * (1 - Math.max(f, .015)));
+  $('goalTxt').textContent = d >= S.goal ? `Cel ${S.goal} dni osiągnięty! Lecisz dalej.` : `Cel: ${S.goal} dni · zostało ${S.goal - d}`;
+  $('lvlN').textContent = r + 1; $('lvlName').textContent = RANKS[r][1];
+  const next = RANKS[r + 1];
+  $('xpTxt').textContent = xp + ' XP';
+  $('xpNext').textContent = next ? `do „${next[1]}”: ${next[0] - xp}` : 'max';
+  requestAnimationFrame(() => $('xpBar').style.width = (next ? (xp - RANKS[r][0]) / (next[0] - RANKS[r][0]) * 100 : 100) + '%');
+  const now = new Date(), mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - (now.getDay() + 6) % 7);
+  const slipDays = new Set(S.slips.map(s => dk(s.t)));
+  $('week').innerHTML = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'].map((n, i) => {
+    const day = new Date(mon.getTime() + i * DAY), k = dk(day), isT = k === dk(now);
+    let c = ''; if (slipDays.has(k)) c = 'bad'; else if (day <= now && day.getTime() + DAY > S.start && !isT) c = 'ok';
+    return `<div class="wd ${c} ${isT ? 'now' : ''}"><i>${c === 'ok' ? '✓' : c === 'bad' ? '✕' : ''}</i>${n}</div>`;
+  }).join('');
+  const t = dk(now), pl = S.pledges[t];
+  $('hold').classList.toggle('done', !!pl); $('holdTxt').textContent = pl ? 'Zobowiązanie na dziś przyjęte' : 'Przytrzymaj: dziś się trzymam';
+  const doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / DAY);
+  $('taskTxt').textContent = DTASK[doy % DTASK.length];
+  $('taskTick').classList.toggle('on', !!S.tasks[t]); $('taskTick').textContent = S.tasks[t] ? '✓' : '';
+  $('moods').innerHTML = MOODS.map((m, i) => `<button class="mood ${S.moods[t] === i + 1 ? 'on' : ''}" data-m="${i + 1}"><i style="background:${m[1]}"></i>${m[0]}</button>`).join('');
+  checkTrophies();
+}
+function animNum(el, to) {
+  const from = +el.dataset.v || 0; el.dataset.v = to; if (from === to) { el.textContent = to; return; }
+  const t0 = performance.now(), D = 900;
+  const st = n => { const p = Math.min(1, (n - t0) / D), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(from + (to - from) * e); if (p < 1) requestAnimationFrame(st); };
+  requestAnimationFrame(st);
+}
+let holdT;
+const hold = $('hold');
+hold.addEventListener('pointerdown', () => { if (S.pledges[dk(Date.now())]) return; hold.classList.add('go'); buzz(15);
+  holdT = setTimeout(() => { hold.classList.remove('go'); S.pledges[dk(Date.now())] = 1; buzz(60); addXP(5, 'postanowienie'); renderHome(); }, 1300); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => hold.addEventListener(ev, () => { clearTimeout(holdT); hold.classList.remove('go'); }));
+hold.addEventListener('contextmenu', e => e.preventDefault());
+$('taskTick').addEventListener('click', () => { const t = dk(Date.now()); if (S.tasks[t]) return; S.tasks[t] = 1; buzz(40); addXP(10, 'zadanie dnia'); renderHome(); });
+$('moods').addEventListener('click', e => { const b = e.target.closest('.mood'); if (!b) return; const first = !S.moods[dk(Date.now())]; S.moods[dk(Date.now())] = +b.dataset.m; buzz(10); save(); if (first) addXP(2, 'nastrój'); renderHome(); });
+setInterval(() => { if (curView === 'home') { const d = curDays(), ms = Date.now() - S.start - d * DAY; $('clock').textContent = `${pad(Math.floor(ms / 36e5))} h ${pad(Math.floor(ms % 36e5 / MIN))} min`; if (+$('days').dataset.v !== d) renderHome(); } }, 15000);
+
+/* fala w tle startu */
+function heroWave() {
+  const c = $('hw'), x = c.getContext('2d'); let t = 0;
+  const fr = () => { const W = c.clientWidth, H = c.clientHeight; if (c.width !== W * 2) { c.width = W * 2; c.height = H * 2; } x.setTransform(2, 0, 0, 2, 0, 0); x.clearRect(0, 0, W, H);
+    [[.18, '#2ad1b8', 14, .9], [.12, '#14907f', 10, 1.3]].forEach(([a, col, amp, sp]) => { x.globalAlpha = a * 3; x.fillStyle = col; x.beginPath(); x.moveTo(0, H);
+      for (let i = 0; i <= W; i += 6) x.lineTo(i, H * .45 + Math.sin(i / 48 + t * sp) * amp + Math.sin(i / 23 + t) * 4); x.lineTo(W, H); x.fill(); });
+    t += .02; if (curView === 'home') requestAnimationFrame(fr); else heroOn = false; };
+  fr();
+}
+let heroOn = false;
+setInterval(() => { if (curView === 'home' && !heroOn && !matchMedia('(prefers-reduced-motion:reduce)').matches) { heroOn = true; heroWave(); } }, 300);
+
+/* ---------- SOS ---------- */
+let sos = {}, sosIv, waveRaf;
+$('sosBtn').addEventListener('click', () => { buzz(30); sos = {step: 0, place: null, feel: []}; view('sos'); startWave(); sosRender(); });
+function endSOS() { clearInterval(sosIv); cancelAnimationFrame(waveRaf); view('home'); }
+function sosRender() {
+  const B = $('sosBody'), top = `<div class="top"><button class="x" data-q>✕ Zamknij</button><span class="mut">${sos.step < 2 ? `Pytanie ${sos.step + 1} z 2` : ''}</span></div>`;
+  if (sos.step === 0) B.innerHTML = top + `<h1>Gdzie teraz jesteś?</h1><p class="mut">Jedno kliknięcie. Działamy szybko.</p><div class="chips">${OPT.place.map(p => `<button class="chip" data-place="${esc(p)}">${esc(p)}</button>`).join('')}</div>`;
+  if (sos.step === 1) B.innerHTML = top + `<h1>Co teraz czujesz?</h1><p class="mut">Zaznacz, co pasuje.</p><div class="chips">${OPT.feel.map(f => `<button class="chip ${sos.feel.includes(f) ? 'on' : ''}" data-feel="${esc(f)}">${esc(f)}</button>`).join('')}</div><button class="cta" style="margin-top:28px" data-go>Dalej – działamy</button>`;
+  if (sos.step === 2) startTimer();
+}
+function buildActs() {
+  const a = [], P = PLACE_T[sos.place] || PLACE_T['Gdzie indziej'];
+  a.push(P[0]);
+  const lk = S.likes.filter(l => LIKE_T[l]); if (lk.length) a.push(LIKE_T[lk[Math.floor(Math.random() * lk.length)]]); else a.push(P[1]);
+  a.push(PHYS[Math.floor(Math.random() * PHYS.length)]);
+  if (S.cName) a.push(`Napisz do: ${S.cName}`);
+  return a;
+}
+function startTimer() {
+  const total = S.sosMin * 60; sos.end = Date.now() + total * 1000; sos.total = total; sos.acts = buildActs(); sos.done = [];
+  const feel = sos.feel[0] || 'Nie wiem', reason = S.reasons.length ? S.reasons[Math.floor(Math.random() * S.reasons.length)] : null;
+  $('sosBody').innerHTML = `<div class="top"><button class="x" data-q>✕ Zamknij</button><span class="mut">Przeczekaj falę</span></div>
+    <div class="timer" id="tm"></div><div class="phase" id="ph"></div>
+    <div class="tip">${esc(TIPS[feel])}</div>
+    <div class="acts" style="margin-top:6px">${sos.acts.map((t, i) => `<div class="task"><button class="tick" data-act="${i}" aria-label="zrobione"></button><div style="font-weight:700">${esc(t)}</div></div>`).join('')}</div>
+    ${reason ? `<div class="reason">Pamiętasz, po co to robisz? „${esc(reason)}”</div>` : ''}
+    ${S.letter ? `<div class="reason" style="color:#cfe9ef;border-color:var(--line);background:rgba(17,30,43,.88)"><b>Twój list:</b> ${esc(S.letter)}</div>` : ''}
+    ${S.cTel ? `<a class="call" href="tel:${esc(S.cTel.replace(/[^\d+]/g, ''))}">Zadzwoń: ${esc(S.cName || S.cTel)} · ${esc(S.cTel)}</a>` : ''}
+    <div style="flex:1"></div>
+    <div class="done2"><button class="prim" id="won" disabled>Fala minęła</button><button class="ghost" id="lost">Nie dałem rady</button></div>`;
+  const tick = () => {
+    const left = Math.max(0, Math.round((sos.end - Date.now()) / 1000)), p = 1 - left / total;
+    $('tm').textContent = Math.floor(left / 60) + ':' + pad(left % 60);
+    $('ph').textContent = p < .3 ? 'Fala rośnie – nie podkręcaj jej' : p < .45 ? 'Szczyt. Teraz najtrudniej. Wytrzymaj.' : p < 1 ? 'Fala opada. Jest coraz łatwiej.' : 'Fala minęła. Wygrałeś.';
+    const w = $('won'); w.disabled = left > 0; w.textContent = left > 0 ? `Fala minęła (${Math.floor(left / 60)}:${pad(left % 60)})` : 'Fala minęła!';
+    sos.p = p;
+    if (left === 0) { clearInterval(sosIv); buzz([80, 60, 80]); }
+  };
+  tick(); sosIv = setInterval(tick, 500);
+}
+$('sosBody').addEventListener('click', e => {
+  if (e.target.closest('[data-q]')) { endSOS(); return; }
+  const pl = e.target.closest('[data-place]'); if (pl) { buzz(10); pl.classList.add('on'); sos.place = pl.dataset.place; setTimeout(() => { sos.step = 1; sosRender(); }, 220); return; }
+  const f = e.target.closest('[data-feel]'); if (f) { buzz(8); const v = f.dataset.feel, i = sos.feel.indexOf(v); i < 0 ? sos.feel.push(v) : sos.feel.splice(i, 1); f.classList.toggle('on'); return; }
+  if (e.target.closest('[data-go]')) { buzz(20); sos.step = 2; sosRender(); return; }
+  const a = e.target.closest('[data-act]'); if (a && !a.classList.contains('on')) { buzz(25); a.classList.add('on'); a.textContent = '✓'; sos.done.push(+a.dataset.act); return; }
+  if (e.target.id === 'won') sosFinish(true);
+  if (e.target.id === 'lost') { clearInterval(sosIv); slipFlow(true); }
+});
+function sosFinish(ok) {
+  clearInterval(sosIv);
+  S.urges.push({t: Date.now(), ok, place: sos.place, feel: sos.feel}); save();
+  if (!ok) return;
+  const xp = 25 + sos.done.length * 5; S.xp += xp; save();
+  buzz([60, 40, 120]); confetti();
+  $('sosBody').innerHTML = `<div style="margin:auto 0;text-align:center"><div class="big">+${xp} XP</div><h1 style="font-size:32px;margin-top:10px">Fala minęła. Wygrałeś.</h1>
+    <p class="mut" style="font-size:16px">To Twoja ${S.urges.filter(u => u.ok).length}. odparta pokusa. Każda kolejna jest słabsza, bo mózg uczy się, że da się wytrzymać.</p>
+    <button class="cta" style="margin-top:24px" data-q>Wróć na start</button></div>`;
+}
+function startWave() {
+  const c = $('wave'), x = c.getContext('2d'); let t = 0;
+  const fr = () => { const W = innerWidth, H = innerHeight; if (c.width !== W) { c.width = W; c.height = H; }
+    x.clearRect(0, 0, W, H);
+    const p = sos.step === 2 ? (sos.p || 0) : 0;
+    const lvl = sos.step < 2 ? .14 : p < .35 ? .2 + p / .35 * .5 : Math.max(.08, .7 - (p - .35) / .65 * .62);
+    const amp = sos.step < 2 ? 10 : 10 + lvl * 26;
+    [['rgba(255,90,60,.16)', 1.2, 0], ['rgba(42,209,184,.20)', .8, 2], ['rgba(20,144,127,.35)', 1, 4]].forEach(([col, sp, ph], k) => {
+      x.fillStyle = col; x.beginPath(); x.moveTo(0, H); const base = H * (1 - lvl) + k * 14;
+      for (let i = 0; i <= W; i += 8) x.lineTo(i, base + Math.sin(i / 70 + t * sp + ph) * amp + Math.sin(i / 31 - t * 1.4) * amp * .3);
+      x.lineTo(W, H); x.fill(); });
+    t += .025; waveRaf = requestAnimationFrame(fr); };
+  cancelAnimationFrame(waveRaf); fr();
+}
+
+/* ---------- wpadka ---------- */
+let slipSel = [];
+function slipFlow(fromSos) {
+  slipSel = [];
+  $('modal').innerHTML = `<div class="modal" data-close><div class="sheet"><h2 style="font-size:24px">Nic się nie stało.</h2>
+    <p class="mut" style="font-size:15px">Liczy się, co zrobisz teraz. Twój najlepszy wynik (${bestDays()} dni) zostaje, a XP nie przepada.</p>
+    <b>Co do tego doprowadziło?</b><div class="chips" id="slC">${OPT.feel.concat(['Telefon w łóżku', 'Social media']).map(o => `<button class="chip" data-s="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+    <div class="tip" style="background:var(--card)">Następnym razem: kliknij SOS <b>na samym początku</b>, zanim fala urośnie.</div>
+    <button class="cta" style="margin-top:18px;background:var(--cor);color:#fff" id="slOk">Zacznij od nowa – dzień 1</button>
+    <button class="x" style="width:100%;margin-top:6px" data-close>Anuluj</button></div></div>`;
+  $('slC').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; const v = b.dataset.s, i = slipSel.indexOf(v); i < 0 ? slipSel.push(v) : slipSel.splice(i, 1); b.classList.toggle('on'); buzz(8); });
+  $('slOk').addEventListener('click', () => {
+    const d = curDays(); S.best = Math.max(S.best, d); S.xp += d * 10;
+    S.slips.push({t: Date.now(), cause: slipSel, place: fromSos ? sos.place : null});
+    if (fromSos) S.urges.push({t: Date.now(), ok: false, place: sos.place, feel: sos.feel.concat(slipSel)});
+    S.start = Date.now(); save(); closeModal(); cancelAnimationFrame(waveRaf); view('home'); toast('Dzień 1. Lecimy.');
+  });
+}
+function closeModal() { $('modal').innerHTML = ''; }
+$('modal').addEventListener('click', e => { if (e.target.matches('[data-close]')) closeModal(); });
+$('slipBtn').addEventListener('click', () => slipFlow(false));
+
+/* ---------- postęp ---------- */
+let calOff = 0;
+function renderProg() {
+  const ok = S.urges.filter(u => u.ok).length, d = curDays();
+  const st = [[d, 'obecna seria (dni)'], [bestDays(), 'najlepsza seria'], [ok, 'odparte pokusy'], [S.urges.length ? Math.round(ok / S.urges.length * 100) + '%' : '–', 'skuteczność SOS'],
+    [Math.round((Date.now() - S.start) / DAY * S.minutes / 60) + ' h', 'odzyskany czas*'], [S.slips.length, 'wpadki łącznie']];
+  $('stats').innerHTML = st.map(s => `<div class="st"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('') + `<div class="mut" style="grid-column:1/-1;font-size:12px">*wg Twojej odpowiedzi: ok. ${S.minutes} min dziennie</div>`;
+  renderCal(); renderAnal(); renderMood(); renderTro();
+}
+function renderCal() {
+  const now = new Date(), m = new Date(now.getFullYear(), now.getMonth() + calOff, 1);
+  $('calT').textContent = m.toLocaleDateString('pl-PL', {month: 'long', year: 'numeric'}).replace(/^./, c => c.toUpperCase());
+  const slipD = new Set(S.slips.map(s => dk(s.t))), urgeD = new Set(S.urges.filter(u => u.ok).map(u => dk(u.t)));
+  const first = (m.getDay() + 6) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+  let h = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'].map(x => `<div class="h">${x}</div>`).join('') + '<div></div>'.repeat(first);
+  const firstUse = Math.min(S.start, ...S.slips.map(s => s.t), ...S.urges.map(u => u.t));
+  for (let i = 1; i <= n; i++) { const day = new Date(m.getFullYear(), m.getMonth(), i), k = dk(day);
+    let c = ''; if (slipD.has(k)) c = 'bad'; else if (day <= now && day.getTime() + DAY > firstUse) c = 'ok';
+    if (urgeD.has(k)) c += ' u'; if (k === dk(now)) c += ' today';
+    h += `<div class="cd ${c}">${i}</div>`; }
+  $('cal').innerHTML = h;
+}
+$('calP').addEventListener('click', () => { calOff--; renderCal(); });
+$('calN').addEventListener('click', () => { if (calOff < 0) { calOff++; renderCal(); } });
+function count(arr) { const c = {}; arr.forEach(v => { if (v) c[v] = (c[v] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]); }
+function bars(list) { const mx = Math.max(1, ...list.map(l => l[1])); return list.slice(0, 5).map(([k, v]) => `<div class="hbar"><span>${esc(k)}</span><div class="bar"><i style="width:${v / mx * 100}%"></i></div><em>${v}</em></div>`).join(''); }
+function renderAnal() {
+  const U = S.urges, feels = count(U.flatMap(u => u.feel || []).concat(S.slips.flatMap(s => s.cause))), places = count(U.map(u => u.place));
+  const hrs = Array(24).fill(0); U.forEach(u => hrs[new Date(u.t).getHours()]++); S.slips.forEach(s => hrs[new Date(s.t).getHours()]++);
+  const mx = Math.max(...hrs), top = hrs.indexOf(mx);
+  if (!U.length && !S.slips.length) { $('anal').innerHTML = `<p class="mut">Jeszcze brak danych. Na start: Twoje wyzwalacze z ankiety to ${esc((S.trig.join(', ') || 'brak').toLowerCase())}. Gdy użyjesz SOS, pokażę, kiedy i gdzie jest najtrudniej.</p>`; return; }
+  let ins = [];
+  if (mx) ins.push(`najwięcej pokus około <b>${top}:00</b>`);
+  if (feels[0]) ins.push(`najczęściej przy: <b>${esc(feels[0][0].toLowerCase())}</b>`);
+  if (places[0]) ins.push(`zwykle: <b>${esc(places[0][0].toLowerCase())}</b>`);
+  let plan = places[0] && places[0][0] === 'W łóżku' ? 'Telefon na noc zostaw poza sypialnią.' : (top >= 21 || top <= 3) ? 'Wieczorem odłóż telefon wcześniej i idź spać.' : 'W tych godzinach zaplanuj coś z ludźmi albo ruch.';
+  $('anal').innerHTML = `<div class="insight">U Ciebie ${ins.join(', ')}. <br>Plan: ${plan}</div>
+    <p class="mut" style="margin:14px 0 0;font-weight:700">Godziny</p><div class="hrs">${hrs.map((v, i) => `<div class="${v && v === mx ? 'hot' : ''}" style="height:${v / Math.max(mx, 1) * 100}%;animation-delay:${i * 20}ms"></div>`).join('')}</div><div class="hl"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
+    ${feels.length ? `<p class="mut" style="margin:14px 0 0;font-weight:700">Uczucia</p>${bars(feels)}` : ''}
+    ${places.length ? `<p class="mut" style="margin:14px 0 0;font-weight:700">Miejsca</p>${bars(places)}` : ''}`;
+}
+function renderMood() {
+  const pts = []; for (let i = 13; i >= 0; i--) { const k = dk(Date.now() - i * DAY); pts.push(S.moods[k] || 0); }
+  if (!pts.some(Boolean)) { $('moodC').innerHTML = '<p class="mut">Zaznaczaj nastrój na ekranie Start – tu pojawi się wykres.</p>'; return; }
+  const X = i => 10 + i * (280 / 13), Y = v => 100 - (v - 1) * 22;
+  const seg = pts.map((v, i) => v ? [X(i), Y(v)] : null).filter(Boolean);
+  const d = seg.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1]).join(' ');
+  $('moodC').innerHTML = `<svg viewBox="0 0 300 120" preserveAspectRatio="none">${[1, 2, 3, 4, 5].map(v => `<line x1="10" x2="290" y1="${Y(v)}" y2="${Y(v)}" stroke="#1e3244" stroke-width="1"/>`).join('')}
+    <path d="${d}" fill="none" stroke="#2ad1b8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1000" stroke-dashoffset="1000"><animate attributeName="stroke-dashoffset" to="0" dur="1.4s" fill="freeze"/></path>
+    ${seg.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${MOODS[Math.round((100 - p[1]) / 22)][1]}"/>`).join('')}</svg><div class="hl"><span>14 dni temu</span><span>dziś</span></div>`;
+}
+const TRO = [
+  ['d1', '1 dzień', () => bestDays() >= 1], ['d3', '3 dni', () => bestDays() >= 3], ['d7', 'Tydzień', () => bestDays() >= 7], ['d14', '2 tygodnie', () => bestDays() >= 14],
+  ['d30', 'Miesiąc', () => bestDays() >= 30], ['d60', '60 dni', () => bestDays() >= 60], ['d90', '90 dni', () => bestDays() >= 90], ['u1', 'Pierwsza odparta', () => S.urges.some(u => u.ok)],
+  ['u10', '10 odpartych', () => S.urges.filter(u => u.ok).length >= 10], ['u25', '25 odpartych', () => S.urges.filter(u => u.ok).length >= 25],
+  ['p7', '7 postanowień', () => Object.keys(S.pledges).length >= 7], ['t7', '7 zadań dnia', () => Object.keys(S.tasks).length >= 7],
+  ['m7', 'Tydzień nastrojów', () => Object.keys(S.moods).length >= 7], ['g', 'Cel osiągnięty', () => bestDays() >= S.goal], ['r3', '3 powody', () => S.reasons.length >= 3]
+];
+const cup = on => `<svg viewBox="0 0 40 40"><path d="M12 6h16v8a8 8 0 01-16 0z" fill="${on ? '#ffc857' : '#2a3d50'}"/><path d="M12 9H7a5 5 0 005 7M28 9h5a5 5 0 01-5 7" fill="none" stroke="${on ? '#ffc857' : '#2a3d50'}" stroke-width="2.5"/><rect x="18" y="21" width="4" height="7" fill="${on ? '#f7a531' : '#2a3d50'}"/><rect x="12" y="28" width="16" height="5" rx="2" fill="${on ? '#f7a531' : '#2a3d50'}"/></svg>`;
+function renderTro() {
+  $('tro').innerHTML = TRO.map(t => `<div class="tr ${S.tro[t[0]] ? 'on' : ''}">${cup(S.tro[t[0]])}${t[1]}</div>`).join('');
+  $('troN').textContent = Object.keys(S.tro).length + ' / ' + TRO.length;
+}
+function checkTrophies() {
+  const nw = TRO.filter(t => !S.tro[t[0]] && t[2]());
+  if (!nw.length) return;
+  nw.forEach(t => S.tro[t[0]] = Date.now()); save();
+  setTimeout(() => { toast(nw.length > 2 ? `Nowe trofea: ${nw.length}! Zobacz w Postępie` : 'Nowe trofeum: ' + nw.map(t => t[1]).join(', ')); confetti(); buzz([40, 40, 40]); }, 700);
+}
+
+/* ---------- zestaw ---------- */
+function renderKit() {
+  $('reasons').innerHTML = S.reasons.map((r, i) => `<li><span>${esc(r)}</span><button class="x" data-del="${i}" aria-label="usuń">✕</button></li>`).join('') || '<li class="mut">Dodaj pierwszy powód.</li>';
+  $('letter').value = S.letter; $('cName').value = S.cName; $('cTel').value = S.cTel;
+  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', +b.dataset.m === S.sosMin));
+}
+$('rForm').addEventListener('submit', e => { e.preventDefault(); const v = $('rIn').value.trim(); if (!v) return; S.reasons.push(v); $('rIn').value = ''; save(); renderKit(); buzz(10); checkTrophies(); });
+$('reasons').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (b) { S.reasons.splice(+b.dataset.del, 1); save(); renderKit(); } });
+[['letter', 'letter'], ['cName', 'cName'], ['cTel', 'cTel']].forEach(([id, k]) => $(id).addEventListener('input', e => { S[k] = e.target.value; save(); }));
+$('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.sosMin = +b.dataset.m; save(); renderKit(); buzz(8); } });
+let wipeArm = false;
+$('wipe').addEventListener('click', () => { if (!wipeArm) { wipeArm = true; $('wipe').textContent = 'Na pewno? Kliknij jeszcze raz'; setTimeout(() => { wipeArm = false; $('wipe').textContent = 'Usuń wszystkie dane'; }, 3000); return; }
+  try { localStorage.removeItem(KEY); } catch (e) {} S = Object.assign({}, DEF, {start: Date.now(), moods: {}, pledges: {}, tasks: {}, tro: {}, urges: [], slips: [], reasons: []}); obStep = 0; view('ob'); renderOb(); });
+
+/* ---------- konfetti ---------- */
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const c = $('conf'), x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight;
+  const cols = ['#2ad1b8', '#ffc857', '#ff5a3c', '#7ef0dc', '#ffffff'];
+  const P = Array.from({length: 140}, () => ({x: W / 2, y: H * .35, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: Math.random() * 6 + 4, a: Math.random() * 6, va: (Math.random() - .5) * .4, c: cols[Math.floor(Math.random() * 5)]}));
+  let f = 0;
+  const fr = () => { x.clearRect(0, 0, W, H); P.forEach(p => { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+    x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.globalAlpha = Math.max(0, 1 - f / 120); x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); });
+    if (++f < 120) requestAnimationFrame(fr); else x.clearRect(0, 0, W, H); };
+  fr();
+}
+
+/* ---------- start aplikacji ---------- */
+if (S.onb) view('home'); else { view('ob'); renderOb(); }
+}
+</script>
+</body>
+</html>
