@@ -60,8 +60,8 @@ jobs:
                   applicationId "pl.fala.app"
                   minSdk 26
                   targetSdk 34
-                  versionCode 1
-                  versionName "1.0"
+                  versionCode 3
+                  versionName "3.0"
               }
 
               compileOptions {
@@ -77,6 +77,8 @@ jobs:
 
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
               <application
                   android:allowBackup="true"
@@ -95,6 +97,14 @@ jobs:
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
+                  <receiver
+                      android:name=".ReminderReceiver"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                      </intent-filter>
+                  </receiver>
               </application>
           </manifest>
           EOF_X
@@ -103,12 +113,17 @@ jobs:
           package pl.fala.app;
 
           import android.app.Activity;
+          import android.content.ClipData;
+          import android.content.ClipboardManager;
           import android.content.Intent;
+          import android.content.pm.PackageManager;
           import android.graphics.Color;
           import android.net.Uri;
+          import android.os.Build;
           import android.os.Bundle;
           import android.os.VibrationEffect;
           import android.os.Vibrator;
+          import android.view.WindowManager;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebResourceRequest;
           import android.webkit.WebSettings;
@@ -121,7 +136,7 @@ jobs:
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  int bg = Color.parseColor("#070d14");
+                  int bg = Color.parseColor("#060b13");
                   getWindow().setStatusBarColor(bg);
                   getWindow().setNavigationBarColor(bg);
 
@@ -133,6 +148,7 @@ jobs:
                   s.setDatabaseEnabled(true);
                   s.setAllowFileAccess(true);
                   s.setTextZoom(100);
+                  web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
                   web.addJavascriptInterface(new Bridge(), "Android");
                   web.setWebViewClient(new WebViewClient() {
                       @Override
@@ -160,11 +176,50 @@ jobs:
 
               class Bridge {
                   @JavascriptInterface
+                  public boolean isApp() { return true; }
+
+                  @JavascriptInterface
                   public void vibrate(long ms) {
                       Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
                       if (v != null && v.hasVibrator() && ms > 0) {
                           v.vibrate(VibrationEffect.createOneShot(Math.min(ms, 1000), VibrationEffect.DEFAULT_AMPLITUDE));
                       }
+                  }
+
+                  @JavascriptInterface
+                  public void setReminders(String json) {
+                      getSharedPreferences("fala", 0).edit().putString("rem", json).apply();
+                      ReminderReceiver.schedule(MainActivity.this, json);
+                      if (Build.VERSION.SDK_INT >= 33 && !"[]".equals(json)
+                              && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                          runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7));
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void share(String text) {
+                      runOnUiThread(() -> {
+                          Intent s = new Intent(Intent.ACTION_SEND);
+                          s.setType("text/plain");
+                          s.putExtra(Intent.EXTRA_TEXT, text);
+                          try { startActivity(Intent.createChooser(s, "Wyślij przez")); } catch (Exception ignored) { }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void copy(String text) {
+                      runOnUiThread(() -> {
+                          ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                          if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Fala", text));
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void keepScreenOn(boolean on) {
+                      runOnUiThread(() -> {
+                          if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                          else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                      });
                   }
               }
 
@@ -177,6 +232,87 @@ jobs:
               }
           }
           EOF_X
+          cat > app/src/main/java/pl/fala/app/ReminderReceiver.java <<'EOF_X'
+          package pl.fala.app;
+
+          import android.app.AlarmManager;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          import java.util.Calendar;
+
+          public class ReminderReceiver extends BroadcastReceiver {
+              static final String CH = "fala";
+
+              @Override
+              public void onReceive(Context c, Intent i) {
+                  String a = i.getAction();
+                  if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) {
+                      schedule(c, c.getSharedPreferences("fala", 0).getString("rem", "[]"));
+                      return;
+                  }
+                  NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (nm == null) return;
+                  nm.createNotificationChannel(new NotificationChannel(CH, "Przypomnienia", NotificationManager.IMPORTANCE_DEFAULT));
+                  Intent open = new Intent(c, MainActivity.class);
+                  open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  PendingIntent pi = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                  String title = i.getStringExtra("title");
+                  String text = i.getStringExtra("text");
+                  if (title == null) title = "Fala";
+                  if (text == null) text = "";
+                  Notification n = new Notification.Builder(c, CH)
+                          .setSmallIcon(R.drawable.ic_stat)
+                          .setContentTitle(title)
+                          .setContentText(text)
+                          .setStyle(new Notification.BigTextStyle().bigText(text))
+                          .setContentIntent(pi)
+                          .setAutoCancel(true)
+                          .build();
+                  try { nm.notify(i.getIntExtra("id", 1), n); } catch (SecurityException ignored) { }
+              }
+
+              static void schedule(Context c, String json) {
+                  AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+                  if (am == null) return;
+                  for (int id = 1; id <= 6; id++) am.cancel(pending(c, id, null, null));
+                  try {
+                      JSONArray arr = new JSONArray(json);
+                      for (int k = 0; k < arr.length(); k++) {
+                          JSONObject o = arr.getJSONObject(k);
+                          int id = o.getInt("id");
+                          Calendar cal = Calendar.getInstance();
+                          cal.set(Calendar.HOUR_OF_DAY, o.getInt("h"));
+                          cal.set(Calendar.MINUTE, o.optInt("m", 0));
+                          cal.set(Calendar.SECOND, 0);
+                          cal.set(Calendar.MILLISECOND, 0);
+                          if (cal.getTimeInMillis() <= System.currentTimeMillis()) cal.add(Calendar.DAY_OF_MONTH, 1);
+                          am.setInexactRepeating(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), AlarmManager.INTERVAL_DAY,
+                                  pending(c, id, o.optString("title", "Fala"), o.optString("text", "")));
+                      }
+                  } catch (Exception ignored) { }
+              }
+
+              static PendingIntent pending(Context c, int id, String title, String text) {
+                  Intent i = new Intent(c, ReminderReceiver.class);
+                  i.setAction("pl.fala.app.REMIND." + id);
+                  i.putExtra("id", id);
+                  if (title != null) {
+                      i.putExtra("title", title);
+                      i.putExtra("text", text);
+                  }
+                  return PendingIntent.getBroadcast(c, id, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+              }
+          }
+          EOF_X
           mkdir -p app/src/main/res/values
           cat > app/src/main/res/values/strings.xml <<'EOF_X'
           <?xml version="1.0" encoding="utf-8"?>
@@ -184,15 +320,13 @@ jobs:
               <string name="app_name">Fala</string>
           </resources>
           EOF_X
-          mkdir -p app/src/main/res/values
           cat > app/src/main/res/values/colors.xml <<'EOF_X'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <color name="bg">#070D14</color>
+              <color name="bg">#060B13</color>
               <color name="icon_bg">#0C1A28</color>
           </resources>
           EOF_X
-          mkdir -p app/src/main/res/values
           cat > app/src/main/res/values/styles.xml <<'EOF_X'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
@@ -214,6 +348,19 @@ jobs:
                   android:fillColor="#00000000" />
               <path android:pathData="M38,70 C43,62 48,62 54,70 C60,78 65,78 70,70"
                   android:strokeColor="#FF5A3C" android:strokeWidth="6" android:strokeLineCap="round"
+                  android:fillColor="#00000000" />
+          </vector>
+          EOF_X
+          cat > app/src/main/res/drawable/ic_stat.xml <<'EOF_X'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:pathData="M2,12 C5,7 8,7 11,12 C14,17 17,17 22,12"
+                  android:strokeColor="#FFFFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round"
+                  android:fillColor="#00000000" />
+              <path android:pathData="M5,18 C7,15.5 9,15.5 11,18 C13,20.5 15,20.5 17,18"
+                  android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round"
                   android:fillColor="#00000000" />
           </vector>
           EOF_X
@@ -241,6 +388,6 @@ jobs:
       - name: Publikacja do pobrania
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Fala 1.0.${{ github.run_number }}
+          tag_name: v3.0.${{ github.run_number }}
+          name: Fala 3.0.${{ github.run_number }}
           files: Fala.apk
