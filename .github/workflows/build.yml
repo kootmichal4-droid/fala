@@ -1,0 +1,246 @@
+name: Zbuduj APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Tworzenie projektu Androida
+        run: |
+          cat > settings.gradle <<'EOF_X'
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "Fala"
+          include ':app'
+          EOF_X
+          cat > build.gradle <<'EOF_X'
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+          }
+          EOF_X
+          cat > gradle.properties <<'EOF_X'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          EOF_X
+          mkdir -p app
+          cat > app/build.gradle <<'EOF_X'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'pl.fala.app'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "pl.fala.app"
+                  minSdk 26
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF_X
+          mkdir -p app/src/main
+          cat > app/src/main/AndroidManifest.xml <<'EOF_X'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:label="@string/app_name"
+                  android:theme="@style/AppTheme">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait"
+                      android:configChanges="orientation|screenSize|keyboardHidden"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF_X
+          mkdir -p app/src/main/java/pl/fala/app
+          cat > app/src/main/java/pl/fala/app/MainActivity.java <<'EOF_X'
+          package pl.fala.app;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.os.VibrationEffect;
+          import android.os.Vibrator;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          public class MainActivity extends Activity {
+              private WebView web;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  int bg = Color.parseColor("#070d14");
+                  getWindow().setStatusBarColor(bg);
+                  getWindow().setNavigationBarColor(bg);
+
+                  web = new WebView(this);
+                  web.setBackgroundColor(bg);
+                  WebSettings s = web.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setDatabaseEnabled(true);
+                  s.setAllowFileAccess(true);
+                  s.setTextZoom(100);
+                  web.addJavascriptInterface(new Bridge(), "Android");
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                          Uri u = request.getUrl();
+                          String scheme = u.getScheme();
+                          if ("file".equals(scheme)) return false;
+                          try {
+                              Intent i = "tel".equals(scheme) ? new Intent(Intent.ACTION_DIAL, u) : new Intent(Intent.ACTION_VIEW, u);
+                              startActivity(i);
+                          } catch (Exception ignored) { }
+                          return true;
+                      }
+                  });
+                  setContentView(web);
+                  if (savedInstanceState != null) web.restoreState(savedInstanceState);
+                  else web.loadUrl("file:///android_asset/index.html");
+              }
+
+              @Override
+              protected void onSaveInstanceState(Bundle outState) {
+                  super.onSaveInstanceState(outState);
+                  web.saveState(outState);
+              }
+
+              class Bridge {
+                  @JavascriptInterface
+                  public void vibrate(long ms) {
+                      Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                      if (v != null && v.hasVibrator() && ms > 0) {
+                          v.vibrate(VibrationEffect.createOneShot(Math.min(ms, 1000), VibrationEffect.DEFAULT_AMPLITUDE));
+                      }
+                  }
+              }
+
+              @Override
+              @SuppressWarnings("deprecation")
+              public void onBackPressed() {
+                  web.evaluateJavascript("(window.appBack && window.appBack()) ? 'yes' : 'no'", result -> {
+                      if (result == null || !result.contains("yes")) MainActivity.super.onBackPressed();
+                  });
+              }
+          }
+          EOF_X
+          mkdir -p app/src/main/res/values
+          cat > app/src/main/res/values/strings.xml <<'EOF_X'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Fala</string>
+          </resources>
+          EOF_X
+          mkdir -p app/src/main/res/values
+          cat > app/src/main/res/values/colors.xml <<'EOF_X'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="bg">#070D14</color>
+              <color name="icon_bg">#0C1A28</color>
+          </resources>
+          EOF_X
+          mkdir -p app/src/main/res/values
+          cat > app/src/main/res/values/styles.xml <<'EOF_X'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="android:Theme.DeviceDefault.NoActionBar">
+                  <item name="android:windowBackground">@color/bg</item>
+                  <item name="android:statusBarColor">@color/bg</item>
+                  <item name="android:navigationBarColor">@color/bg</item>
+              </style>
+          </resources>
+          EOF_X
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/ic_launcher_fg.xml <<'EOF_X'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:pathData="M30,54 C38,38 46,38 54,54 C62,70 70,70 78,54"
+                  android:strokeColor="#2AD1B8" android:strokeWidth="8" android:strokeLineCap="round"
+                  android:fillColor="#00000000" />
+              <path android:pathData="M38,70 C43,62 48,62 54,70 C60,78 65,78 70,70"
+                  android:strokeColor="#FF5A3C" android:strokeWidth="6" android:strokeLineCap="round"
+                  android:fillColor="#00000000" />
+          </vector>
+          EOF_X
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF_X'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/icon_bg" />
+              <foreground android:drawable="@drawable/ic_launcher_fg" />
+          </adaptive-icon>
+          EOF_X
+          mkdir -p app/src/main/assets && cp index.html app/src/main/assets/index.html
+
+      - name: Budowanie
+        run: gradle assembleDebug --no-daemon
+
+      - name: Zmiana nazwy pliku
+        run: cp app/build/outputs/apk/debug/app-debug.apk Fala.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fala-apk
+          path: Fala.apk
+
+      - name: Publikacja do pobrania
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Fala 1.0.${{ github.run_number }}
+          files: Fala.apk
